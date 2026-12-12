@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/loginFragment">
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.example.wishlist.HomeFragment"
+        android:label="Главная"
+        tools:layout="@layout/fragment_home" />
+
+    <fragment
+        android:id="@+id/wishlistFragment"
+        android:name="com.example.wishlist.WishesFragment"
+        android:label="Вишлист"
+        tools:layout="@layout/fragment_wishes" />
+
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.example.wishlist.ProfileFragment"
+        android:label="Профиль"
+        tools:layout="@layout/fragment_profile" />
+
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.example.wishlist.LoginFragment"
+        android:label="Логин"
+        tools:layout="@layout/fragment_login"/>
+
+    <fragment
+        android:id="@+id/registrationFragment"
+        android:name="com.example.wishlist.RegisterFragment"
+        android:label="Зарегистрироваться"
+        tools:layout="@layout/fragment_register"/>
+    <fragment
+        android:id="@+id/friendsFragment"
+        android:name="com.example.wishlist.FriendsFragment"
+        android:label="Все друзья"
+        tools:layout="@layout/fragment_friends" />
+
+</navigation>

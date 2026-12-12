@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">WishList</string>
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="main_page">Главная</string>
+    <string name="wishes">Пожелания</string>
+    <string name="profile_page">Профиль</string>
+    <string name="RegistrationButton">Зарегистрироваться</string>
+    <string name="show_password">Показать пароль</string>
+    <string name="reg_question">Заргистрированы?</string>
+    <string name="enter_btn">Войти</string>
+    <string name="next_birthdays">Ближайшие дни рождения</string>
+    <string name="date_hint_reg">ДД.ММ.ГГГГ</string>
+    <string name="user_name">Имя</string>
+    <string name="user_surname">Фамилия</string>
+    <string name="user_birth_date">Дата рождения</string>
+    <string name="user_login">Логин</string>
+    <string name="user_password">Пароль</string>
+    <string name="user_repeat_password">Повторите пароль</string>
+    <string name="user_enter_name">Введите имя</string>
+    <string name="user_enter_surname">Введите фамилию</string>
+    <string name="user_enter_login">Введите логин</string>
+    <string name="user_enter_password">Введите пароль</string>
+    <string name="repeat_password">Повтор пароля</string>
+    <string name="registration_form">Регистрация</string>
+    <string name="label_enter">Вход</string>
+    <string name="photo_profile">Фото профиля</string>
+    <string name="home_page">Главная страница</string>
+    <string name="logout">Выйти из аккаунта</string>
+    <string name="label_photo_profile">Фото профиля</string>
+    <string name="delete_account">Удалить аккаунт</string>
+    <string name="change_data">Изменить данные</string>
+    <string name="btn_for_pfp">кнопка для установки фотографии профиля</string>
+    <string name="my_wish_list_label">Мой вишлист:</string>
+
+</resources>
