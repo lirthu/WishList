@@ -15,6 +15,7 @@ import androidx.navigation.fragment.findNavController
 import com.example.wishlist.data.FirestoreRepository
 import com.example.wishlist.data.RemoteUser
 import com.example.wishlist.databinding.FragmentRegisterBinding
+import java.util.Calendar
 
 class RegisterFragment : Fragment(R.layout.fragment_register) {
 
@@ -78,14 +79,15 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
                 return@setOnClickListener
             }
 
-            if (birthDate.length != 10) {
+            if (!isValidBirthDate(birthDate)) {
                 Toast.makeText(
                     requireContext(),
-                    "Введите дату в формате ДД.ММ.ГГГГ",
+                    "Введите корректную дату рождения (ДД.ММ.ГГГГ)",
                     Toast.LENGTH_SHORT
                 ).show()
                 return@setOnClickListener
             }
+
 
             if (password != returnPassword) {
                 Toast.makeText(requireContext(), "Пароли не совпадают", Toast.LENGTH_SHORT).show()
@@ -129,6 +131,33 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
             .build()
         findNavController().navigate(R.id.homeFragment, null, navOptions)
     }
+
+    private fun isValidBirthDate(dateStr: String): Boolean {
+        if (!Regex("^\\d{2}\\.\\d{2}\\.\\d{4}$").matches(dateStr)) return false
+
+        val parts = dateStr.split(".")
+        val day = parts[0].toIntOrNull() ?: return false
+        val month = parts[1].toIntOrNull() ?: return false
+        val year = parts[2].toIntOrNull() ?: return false
+
+        val today = Calendar.getInstance()
+        val currentYear = today.get(Calendar.YEAR)
+        if (year < 1900 || year > currentYear) return false
+
+        val parsed = Calendar.getInstance().apply {
+            isLenient = false
+            clear()
+            set(year, month - 1, day)
+        }
+
+        return try {
+            parsed.timeInMillis
+            !parsed.after(today)
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
 
     override fun onDestroyView() {
         super.onDestroyView()
