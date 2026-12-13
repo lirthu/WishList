@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:padding="24dp">
+
+    <TextView
+        android:id="@+id/tvAboutTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="@string/about_title"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:layout_marginTop="30dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/tvAboutAuthor"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/about_author_info"
+        style="@style/InfoStudentStyle"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvAboutTitle" />
+
+    <ImageView
+        android:id="@+id/ivMyPhoto"
+        android:layout_width="200dp"
+        android:layout_height="200dp"
+        android:layout_marginTop="20dp"
+        android:contentDescription="@string/photo_author"
+        app:layout_constraintTop_toBottomOf="@id/tvAboutAuthor"
+        app:layout_constraintStart_toStartOf="@id/tvAboutAuthor"
+        app:layout_constraintEnd_toEndOf="@id/tvAboutAuthor"
+        android:background="@drawable/shape_rounded_profile_photo"
+        android:src="@drawable/my_photo"/>
+
+    <TextView
+        android:id="@+id/tvThemeProject"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="30dp"
+        app:layout_constraintTop_toBottomOf="@id/ivMyPhoto"
+        app:layout_constraintStart_toStartOf="parent"
+        android:text="@string/project_info"
+        style="@style/InfoStudentStyle"/>
+
+    <TextView
+        android:id="@+id/tvAuthorInfo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toBottomOf="@id/tvThemeProject"
+        app:layout_constraintStart_toStartOf="parent"
+        android:text="@string/student_info"
+        style="@style/InfoStudentStyle"/>
+
+    <TextView
+        android:id="@+id/tvTeacherInfo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toBottomOf="@id/tvAuthorInfo"
+        app:layout_constraintStart_toStartOf="parent"
+        android:text="@string/teacher_info"
+        style="@style/InfoStudentStyle"/>
+
+
+    <Button
+        android:id="@+id/btnBackFromAbout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="@string/back"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        android:backgroundTint="@color/buttons"/>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:background="@color/main_background"
     android:padding="16dp"
     tools:context=".WishesFragment">
 
@@ -35,7 +35,7 @@
         android:id="@+id/tvEmptyWishes"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Список желаний пока пуст"
+        android:text="@string/list_of_wishes_is_empty"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/btnAddWish"
         app:layout_constraintEnd_toEndOf="parent"
@@ -46,9 +46,10 @@
         android:id="@+id/btnAddWish"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="Добавить желание"
+        android:text="@string/add_wish"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        app:layout_constraintStart_toStartOf="parent"
+        android:backgroundTint="@color/buttons"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

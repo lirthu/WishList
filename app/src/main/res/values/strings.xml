@@ -31,5 +31,23 @@
     <string name="change_data">Изменить данные</string>
     <string name="btn_for_pfp">кнопка для установки фотографии профиля</string>
     <string name="my_wish_list_label">Мой вишлист:</string>
+    <string name="about_title">Об авторе</string>
+    <string name="about_author_info">Информация об авторе приложения</string>
+    <string name="back">Вернуться на главный экран</string>
+    <string name="about_button_desc">Информация об авторе</string>
+    <string name="photo_author">фото автора</string>
+    <string name="list_of_wishes_is_empty">Список желаний пока пуст</string>
+    <string name="add_wish">Добавить желание</string>
+    <string name="all_friends">Все друзья</string>
+    <string name="list_of_friends_is_empty">Список пока пуст</string>
+    <string name="find_and_add_friend">Найти и добавить друга</string>
+    <string name="present_name">Название подарка</string>
+    <string name="present_description">Описание или ссылка</string>
+    <string name="delete_present">Удалить</string>
+    <string name="accept_friend">Принять</string>
+    <string name="deny_friend">Отклонить</string>
+    <string name="teacher_info">Руководитель проекта Кусков Фёдор Витальевич</string>
+    <string name="student_info">Проект подготовил студент Краснов Артём Владиславович группы 407-ИС-23</string>
+    <string name="project_info">Индивидуальный проект на тему\nВишлист подарков для друзей</string>
 
 </resources>

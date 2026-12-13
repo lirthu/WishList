@@ -4,7 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    tools:context=".LoginFragment">
+    tools:context=".LoginFragment"
+    android:background="@color/main_background">
 
     <TextView
         android:id="@+id/tvEnter"
@@ -88,7 +89,8 @@
         android:layout_height="wrap_content"
         android:text="@string/enter_btn"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="50dp"/>
+        android:layout_marginTop="50dp"
+        android:backgroundTint="@color/buttons"/>
 
     <Button
         android:id="@+id/btnRegistration"
@@ -96,6 +98,7 @@
         android:layout_height="wrap_content"
         android:text="@string/RegistrationButton"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="20dp"/>
+        android:layout_marginTop="20dp"
+        android:backgroundTint="@color/buttons"/>
 
 </LinearLayout>

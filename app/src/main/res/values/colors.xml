@@ -2,4 +2,8 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="buttons">#70452F</color>
+    <color name="main_background">#F7EBDD</color>
+    <color name="cards">#FAC299</color>
+    <color name="bejevi">#E8D2B8</color>
 </resources>

@@ -14,7 +14,9 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="12dp">
+        android:padding="12dp"
+        tools:ignore="MissingConstraints"
+        android:background="@drawable/shape_activity_friends">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -28,14 +30,15 @@
                 android:layout_height="wrap_content"
                 tools:text="Имя Фамилия"
                 android:textSize="16sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:textColor="@color/buttons"/>
 
             <TextView
                 android:id="@+id/tvFriendLogin"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 tools:text="Логин"
-                android:textColor="#757575"
+                android:textColor="@color/buttons"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -44,14 +47,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
-            android:text="Принять" />
+            android:text="@string/accept_friend"
+            android:backgroundTint="@color/buttons"/>
 
         <Button
             android:id="@+id/btnNegativeAction"
-            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Удалить" />
+            android:text="@string/deny_friend"
+            android:textColor="@color/buttons"
+            android:backgroundTint="@color/white"/>
 
     </LinearLayout>
 

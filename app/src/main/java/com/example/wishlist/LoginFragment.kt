@@ -8,12 +8,10 @@ import android.view.View
 import android.widget.Toast
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
-import com.example.wishlist.data.AppDatabase
+import com.example.wishlist.data.FirestoreRepository
 import com.example.wishlist.databinding.FragmentLoginBinding
-import kotlinx.coroutines.launch
 
 class LoginFragment : Fragment(R.layout.fragment_login) {
 
@@ -24,17 +22,13 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
         super.onViewCreated(view, savedInstanceState)
 
         val prefs = requireContext().getSharedPreferences("wishlist_prefs", Context.MODE_PRIVATE)
-
-        // 1. Если пользователь уже вошёл ранее — сразу переходим на главный экран
-        if (prefs.getInt("CURRENT_USER_ID", -1) != -1) {
+        if (!prefs.getString("CURRENT_USER_LOGIN", null).isNullOrEmpty()) {
             goToHome()
             return
         }
 
         _binding = FragmentLoginBinding.bind(view)
-        val dao = AppDatabase.getDatabase(requireContext()).wishlistDao()
 
-        // 2. Показ и скрытие пароля по чекбоксу
         binding.cbShowPassword.setOnCheckedChangeListener { _, isChecked ->
             binding.etPassword.transformationMethod = if (isChecked) {
                 HideReturnsTransformationMethod.getInstance()
@@ -44,7 +38,6 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
             binding.etPassword.setSelection(binding.etPassword.text.length)
         }
 
-        // 3. Кнопка «Войти»
         binding.btnEnter.setOnClickListener {
             val login = binding.etLogin.text.toString().trim()
             val password = binding.etPassword.text.toString().trim()
@@ -54,18 +47,23 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
                 return@setOnClickListener
             }
 
-            viewLifecycleOwner.lifecycleScope.launch {
-                val user = dao.loginUser(login, password)
-                if (user != null) {
-                    prefs.edit { putInt("CURRENT_USER_ID", user.id) }
+            binding.btnEnter.isEnabled = false
+            FirestoreRepository.loginUser(
+                login = login,
+                password = password,
+                onSuccess = { user ->
+                    if (_binding == null) return@loginUser
+                    prefs.edit { putString("CURRENT_USER_LOGIN", user.login) }
                     goToHome()
-                } else {
-                    Toast.makeText(requireContext(), "Неверный логин или пароль", Toast.LENGTH_SHORT).show()
+                },
+                onError = { message ->
+                    if (_binding == null) return@loginUser
+                    binding.btnEnter.isEnabled = true
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
                 }
-            }
+            )
         }
 
-        // 4. Кнопка «Зарегистрироваться»
         binding.btnRegistration.setOnClickListener {
             findNavController().navigate(R.id.registrationFragment)
         }

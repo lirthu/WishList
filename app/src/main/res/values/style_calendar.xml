@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="CalendarCircleTheme">
+        <item name="colorAccent">@color/buttons</item>
+        <item name="colorControlActivated">@color/buttons</item>
+    </style>
+</resources>

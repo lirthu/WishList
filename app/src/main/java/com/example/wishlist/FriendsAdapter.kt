@@ -5,13 +5,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import com.example.wishlist.data.UserEntity
+import com.example.wishlist.data.RemoteUser
 import com.example.wishlist.databinding.CardActivityFriendsBinding
 
-// Удобная модель для одной строки списка (содержит ID заявки и данные пользователя)
 data class FriendItem(
-    val requestId: Int,
-    val user: UserEntity
+    val requestId: String,
+    val user: RemoteUser
 )
 
 class FriendsAdapter(
@@ -21,7 +20,7 @@ class FriendsAdapter(
 ) : RecyclerView.Adapter<FriendsAdapter.FriendViewHolder>() {
 
     private var items: List<FriendItem> = emptyList()
-    private var currentTab: Int = 0 // 0 - Все друзья, 1 - Входящие, 2 - Исходящие
+    private var currentTab: Int = 0
 
     @SuppressLint("NotifyDataSetChanged")
     fun submitList(newItems: List<FriendItem>, tabIndex: Int) {
@@ -42,6 +41,7 @@ class FriendsAdapter(
     override fun onBindViewHolder(holder: FriendViewHolder, position: Int) {
         holder.bind(items[position])
     }
+
     inner class FriendViewHolder(
         private val binding: CardActivityFriendsBinding
     ) : RecyclerView.ViewHolder(binding.root) {
@@ -57,20 +57,19 @@ class FriendsAdapter(
                 }
             }
 
-
             when (currentTab) {
-                0 -> { // Вкладка "Все друзья": оставляем только кнопку "Удалить"
+                0 -> {
                     binding.btnPositiveAction.visibility = View.GONE
                     binding.btnNegativeAction.visibility = View.VISIBLE
                     binding.btnNegativeAction.text = "Удалить"
                 }
-                1 -> { // Вкладка "Входящие": кнопки "Принять" и "Отклонить"
+                1 -> {
                     binding.btnPositiveAction.visibility = View.VISIBLE
                     binding.btnPositiveAction.text = "Принять"
                     binding.btnNegativeAction.visibility = View.VISIBLE
                     binding.btnNegativeAction.text = "Отклонить"
                 }
-                2 -> { // Вкладка "Исходящие": оставляем только кнопку "Отменить"
+                2 -> {
                     binding.btnPositiveAction.visibility = View.GONE
                     binding.btnNegativeAction.visibility = View.VISIBLE
                     binding.btnNegativeAction.text = "Отменить"
@@ -82,5 +81,3 @@ class FriendsAdapter(
         }
     }
 }
-
-

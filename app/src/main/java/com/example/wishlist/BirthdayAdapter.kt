@@ -4,16 +4,16 @@ import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import com.example.wishlist.data.UserEntity
+import com.example.wishlist.data.RemoteUser
 import com.example.wishlist.databinding.CardFriendBinding
 
 data class UpcomingBirthday(
-    val user: UserEntity,
+    val user: RemoteUser,
     val daysLeft: Int
 )
 
 class BirthdayAdapter(
-    private val onFriendClick: (UserEntity) -> Unit
+    private val onFriendClick: (RemoteUser) -> Unit
 ) : RecyclerView.Adapter<BirthdayAdapter.BirthdayViewHolder>() {
 
     private var items: List<UpcomingBirthday> = emptyList()
@@ -41,6 +41,7 @@ class BirthdayAdapter(
         private val binding: CardFriendBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
+        @SuppressLint("SetTextI18n")
         fun bind(item: UpcomingBirthday) {
             binding.tvFriendName.text = "${item.user.name} ${item.user.surname}"
             binding.tvFriendDate.text = item.user.birthDate
@@ -50,6 +51,7 @@ class BirthdayAdapter(
                 1 -> "Завтра"
                 else -> "Через ${item.daysLeft} дн."
             }
+
             binding.root.setOnClickListener {
                 onFriendClick(item.user)
             }

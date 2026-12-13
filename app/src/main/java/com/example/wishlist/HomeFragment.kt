@@ -1,25 +1,23 @@
 package com.example.wishlist
 
+import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.wishlist.data.AppDatabase
-import com.example.wishlist.data.UserEntity
+import com.example.wishlist.data.FirestoreRepository
+import com.example.wishlist.data.RemoteUser
 import com.example.wishlist.databinding.FragmentHomeBinding
-import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
-import android.Manifest
-import androidx.activity.result.contract.ActivityResultContracts
-
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
@@ -27,7 +25,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val binding get() = _binding!!
 
     private lateinit var adapter: BirthdayAdapter
-    private var friendsList: List<UserEntity> = emptyList()
+    private var friendsList: List<RemoteUser> = emptyList()
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -35,52 +37,70 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         adapter = BirthdayAdapter { friend ->
             val bundle = Bundle().apply {
-                putInt("targetUserId", friend.id)
+                putString("targetUserLogin", friend.login)
             }
             findNavController().navigate(R.id.wishlistFragment, bundle)
         }
-
         binding.rvBirthdays.layoutManager = LinearLayoutManager(requireContext())
         binding.rvBirthdays.adapter = adapter
 
-        // Переход на экран всех друзей
         binding.btnAllFriends.setOnClickListener {
             findNavController().navigate(R.id.friendsFragment)
         }
 
-        // Реакция на выбор даты в календаре
         binding.calendarView.setOnDateChangeListener { _, _, month, dayOfMonth ->
             checkBirthdayOnDate(dayOfMonth, month + 1)
+        }
+        binding.btnAbout.setOnClickListener {
+            val intent = Intent(requireContext(), AboutActivity::class.java)
+            startActivity(intent)
         }
 
         loadUpcomingBirthdays()
         requestNotificationPermissionIfNeeded()
-
     }
+
     private fun loadUpcomingBirthdays() {
         val prefs = requireContext().getSharedPreferences("wishlist_prefs", Context.MODE_PRIVATE)
-        val currentUserId = prefs.getInt("CURRENT_USER_ID", -1)
-        if (currentUserId == -1) return
+        val currentLogin = prefs.getString("CURRENT_USER_LOGIN", null).orEmpty()
+        if (currentLogin.isEmpty()) return
 
-        val dao = AppDatabase.getDatabase(requireContext()).wishlistDao()
+        FirestoreRepository.getAllRelationsForUser(
+            userLogin = currentLogin,
+            onResult = { relations ->
+                if (_binding == null) return@getAllRelationsForUser
 
-        viewLifecycleOwner.lifecycleScope.launch {
-            val relations = dao.getAcceptedRelations(currentUserId)
-            val friends = relations.mapNotNull { rel ->
-                val friendId = if (rel.senderId == currentUserId) rel.receiverId else rel.senderId
-                dao.getUserById(friendId)
+                val friendLogins = relations
+                    .filter { it.status == "ACCEPTED" }
+                    .map { rel ->
+                        if (rel.senderLogin == currentLogin) rel.receiverLogin else rel.senderLogin
+                    }
+
+                FirestoreRepository.getUsersByLogins(
+                    logins = friendLogins,
+                    onResult = { friends ->
+                        if (_binding == null) return@getUsersByLogins
+                        friendsList = friends
+
+                        val upcoming = friends.mapNotNull { user ->
+                            calculateDaysLeft(user.birthDate)?.let { days ->
+                                UpcomingBirthday(user, days)
+                            }
+                        }.sortedBy { it.daysLeft }.take(5)
+
+                        adapter.submitList(upcoming)
+                    },
+                    onError = { msg ->
+                        if (_binding == null) return@getUsersByLogins
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    }
+                )
+            },
+            onError = { msg ->
+                if (_binding == null) return@getAllRelationsForUser
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
-            friendsList = friends
-
-            // Считаем дни до дня рождения для каждого друга, сортируем и берём топ-5
-            val upcoming = friends.mapNotNull { user ->
-                calculateDaysLeft(user.birthDate)?.let { days ->
-                    UpcomingBirthday(user, days)
-                }
-            }.sortedBy { it.daysLeft }.take(5)
-
-            adapter.submitList(upcoming)
-        }
+        )
     }
 
     private fun checkBirthdayOnDate(day: Int, month: Int) {
@@ -100,7 +120,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         if (parts.size < 2) return null
 
         val day = parts[0].toIntOrNull() ?: return null
-        val month = (parts[1].toIntOrNull() ?: return null) - 1 // В Calendar месяцы с 0
+        val month = (parts[1].toIntOrNull() ?: return null) - 1
 
         val today = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
@@ -119,7 +139,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             set(Calendar.MILLISECOND, 0)
         }
 
-        // Если в этом году день рождения уже прошёл, переносим на следующий год
         if (nextBirthday.before(today)) {
             nextBirthday.add(Calendar.YEAR, 1)
         }
@@ -127,9 +146,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val diffMillis = nextBirthday.timeInMillis - today.timeInMillis
         return TimeUnit.MILLISECONDS.toDays(diffMillis).toInt()
     }
-    private val notificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { _ -> }
 
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
@@ -143,7 +159,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
-
 
     override fun onDestroyView() {
         super.onDestroyView()

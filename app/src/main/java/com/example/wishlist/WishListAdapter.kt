@@ -6,20 +6,20 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import com.example.wishlist.data.WishEntity
+import com.example.wishlist.data.RemoteWish
 import com.example.wishlist.databinding.CardWishBinding
 
 class WishlistAdapter(
     private val isOwnWishlist: Boolean,
-    private val currentUserId: Int,
-    private val onToggleBought: (WishEntity, Boolean) -> Unit,
-    private val onDeleteClick: (WishEntity) -> Unit
+    private val currentLogin: String,
+    private val onToggleBought: (RemoteWish, Boolean) -> Unit,
+    private val onDeleteClick: (RemoteWish) -> Unit
 ) : RecyclerView.Adapter<WishlistAdapter.WishViewHolder>() {
 
-    private var items: List<WishEntity> = emptyList()
+    private var items: List<RemoteWish> = emptyList()
 
     @SuppressLint("NotifyDataSetChanged")
-    fun submitList(newItems: List<WishEntity>) {
+    fun submitList(newItems: List<RemoteWish>) {
         items = newItems
         notifyDataSetChanged()
     }
@@ -41,10 +41,10 @@ class WishlistAdapter(
         private val binding: CardWishBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(wish: WishEntity) {
+        @SuppressLint("SetTextI18n")
+        fun bind(wish: RemoteWish) {
             binding.tvWishTitle.text = wish.title
 
-            // Зачёркиваем название, если подарок уже куплен
             binding.tvWishTitle.paintFlags = if (wish.isBought) {
                 binding.tvWishTitle.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
             } else {
@@ -58,9 +58,8 @@ class WishlistAdapter(
                 binding.tvWishDescription.visibility = View.GONE
             }
 
-
             val canToggle = !isOwnWishlist &&
-                    (wish.boughtByUserId == null || wish.boughtByUserId == currentUserId)
+                    (wish.boughtByLogin == null || wish.boughtByLogin == currentLogin)
 
             binding.cbWishBought.setOnCheckedChangeListener(null)
             binding.cbWishBought.isChecked = wish.isBought
@@ -70,14 +69,14 @@ class WishlistAdapter(
                     onToggleBought(wish, isChecked)
                 }
             }
-            val canDelete = isOwnWishlist && wish.userId == currentUserId
+
+            val canDelete = isOwnWishlist && wish.ownerLogin == currentLogin
             binding.btnDeleteWish.visibility = if (canDelete) View.VISIBLE else View.GONE
             binding.btnDeleteWish.setOnClickListener {
                 if (canDelete) {
                     onDeleteClick(wish)
                 }
             }
-
         }
     }
 }

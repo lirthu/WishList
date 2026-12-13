@@ -4,7 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingHorizontal="24dp">
+    android:paddingHorizontal="24dp"
+    android:background="@color/main_background">
 
     <TextView
         android:id="@+id/tvProfilePage"
@@ -163,9 +164,11 @@
             android:id="@+id/btnChangeData"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
             android:layout_gravity="end"
             android:text="@string/change_data"
-            android:textSize="14sp"/>
+            android:textSize="14sp"
+            android:backgroundTint="@color/buttons"/>
 
     </LinearLayout>
 
@@ -177,7 +180,8 @@
         android:text="@string/logout"
         app:layout_constraintBottom_toTopOf="@id/btnDeleteAccount"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        app:layout_constraintStart_toStartOf="parent"
+        android:backgroundTint="@color/buttons"/>
     <Button
         android:id="@+id/btnDeleteAccount"
         android:layout_width="match_parent"
@@ -187,6 +191,6 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        android:backgroundTint="#FF0000"/>
+        android:backgroundTint="#CE0000"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

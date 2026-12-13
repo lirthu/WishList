@@ -2,42 +2,38 @@ package com.example.wishlist
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.core.graphics.toColorInt
+import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
-import com.example.wishlist.data.AppDatabase
-import com.example.wishlist.data.UserEntity
-import com.example.wishlist.data.WishlistDao
+import com.example.wishlist.data.FirestoreRepository
+import com.example.wishlist.data.RemoteUser
 import com.example.wishlist.databinding.FragmentProfileBinding
-import kotlinx.coroutines.launch
-import androidx.core.net.toUri
-import android.app.DatePickerDialog
-import android.content.DialogInterface
-import android.widget.ScrollView
-import android.widget.Toast
-import java.util.Calendar
-import java.util.Locale
-
 
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     private var _binding: FragmentProfileBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var dao: WishlistDao
-    private var currentUser: UserEntity? = null
+    private var currentUser: RemoteUser? = null
 
-    // Системный выбор фото из галереи с сохранением постоянных прав доступа к файлу
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -57,62 +53,91 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentProfileBinding.bind(view)
 
-        dao = AppDatabase.getDatabase(requireContext()).wishlistDao()
         val prefs = requireContext().getSharedPreferences("wishlist_prefs", Context.MODE_PRIVATE)
-        val currentUserId = prefs.getInt("CURRENT_USER_ID", -1)
+        val currentLogin = prefs.getString("CURRENT_USER_LOGIN", null)
 
-        if (currentUserId != -1) {
-            loadUserData(currentUserId)
+        if (!currentLogin.isNullOrEmpty()) {
+            loadUserData(currentLogin)
         }
 
-        // 1. Нажатие на фото профиля (выбор из галереи или удаление)
         binding.ivProfilePhoto.setOnClickListener {
             showPhotoOptionsDialog()
         }
 
-        // 2. Нажатие на кнопку «Изменить данные»
         binding.btnChangeData.setOnClickListener {
             showEditProfileDialog()
         }
 
-        // 3. Нажатие на кнопку «Выйти»
         binding.btnExit.setOnClickListener {
             logoutAndGoToLogin()
         }
 
-        // 4. Нажатие на кнопку «Удалить аккаунт»
         binding.btnDeleteAccount.setOnClickListener {
             showDeleteAccountDialog()
         }
     }
-    private fun loadUserData(userId: Int) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val user = dao.getUserById(userId)
-            currentUser = user
-            if (user != null) {
-                binding.tvUserName.text = user.name
-                binding.tvUserSurname.text = user.surname
-                binding.tvUserDateBirth.text = user.birthDate
-                binding.tvUserLogin.text = user.login
 
-                if (!user.photoUri.isNullOrEmpty()) {
-                    try {
-                        binding.ivProfilePhoto.setImageURI(user.photoUri.toUri())
-                    } catch (_: Exception) {
-                        binding.ivProfilePhoto.setImageResource(R.drawable.ic_default_photo)
-                    }
-                } else {
-                    binding.ivProfilePhoto.setImageResource(R.drawable.ic_default_photo)
+    private fun loadUserData(login: String) {
+        FirestoreRepository.getUserByLogin(
+            login = login,
+            onResult = { user ->
+                if (_binding == null) return@getUserByLogin
+                currentUser = user
+                if (user != null) {
+                    bindUser(user)
                 }
+            },
+            onError = { msg ->
+                if (_binding == null) return@getUserByLogin
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
+        )
+    }
+
+    private fun bindUser(user: RemoteUser) {
+        binding.tvUserName.text = user.name
+        binding.tvUserSurname.text = user.surname
+        binding.tvUserDateBirth.text = user.birthDate
+        binding.tvUserLogin.text = user.login
+
+        if (!user.photoUri.isNullOrEmpty()) {
+            try {
+                binding.ivProfilePhoto.setImageURI(user.photoUri.toUri())
+            } catch (_: Exception) {
+                binding.ivProfilePhoto.setImageResource(R.drawable.ic_default_photo)
+            }
+        } else {
+            binding.ivProfilePhoto.setImageResource(R.drawable.ic_default_photo)
         }
     }
 
     private fun showPhotoOptionsDialog() {
+        val context = requireContext()
         val options = arrayOf("Выбрать фото из галереи", "Удалить фотографию")
-        AlertDialog.Builder(requireContext())
-            .setTitle("Фотография профиля")
-            .setItems(options) { _, which ->
+
+        val titleView = TextView(context).apply {
+            text = "Фотография профиля"
+            textSize = 20f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor("#111111".toColorInt())
+            setPadding(60, 48, 60, 16)
+        }
+
+        val adapter = object : ArrayAdapter<String>(
+            context,
+            android.R.layout.select_dialog_item,
+            options
+        ) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = super.getView(position, convertView, parent) as TextView
+                view.setTextColor("#222222".toColorInt())
+                return view
+            }
+        }
+
+        val dialog = AlertDialog.Builder(context)
+            .setCustomTitle(titleView)
+            .setAdapter(adapter) { _, which ->
                 when (which) {
                     0 -> pickImageLauncher.launch(arrayOf("image/*"))
                     1 -> updateUserPhoto(null)
@@ -120,41 +145,66 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             }
             .setNegativeButton("Отмена", null)
             .show()
+
+        dialog.getButton(DialogInterface.BUTTON_NEGATIVE)?.setTextColor(
+            ContextCompat.getColor(context, R.color.buttons)
+        )
     }
+
 
     private fun updateUserPhoto(newPhotoUri: String?) {
         val user = currentUser ?: return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val updatedUser = user.copy(photoUri = newPhotoUri)
-            dao.updateUser(updatedUser)
-            currentUser = updatedUser
-
-            if (newPhotoUri != null) {
-                binding.ivProfilePhoto.setImageURI(newPhotoUri.toUri())
-            } else {
-                binding.ivProfilePhoto.setImageResource(R.drawable.ic_default_photo)
+        val updatedUser = user.copy(photoUri = newPhotoUri)
+        FirestoreRepository.updateUser(
+            user = updatedUser,
+            onSuccess = {
+                if (_binding == null) return@updateUser
+                currentUser = updatedUser
+                bindUser(updatedUser)
+            },
+            onError = { msg ->
+                if (_binding == null) return@updateUser
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
-        }
+        )
     }
+
+    private fun AlertDialog.applyColor() {
+        val color = ContextCompat.getColor(context, R.color.buttons)
+        findViewById<TextView>(android.R.id.message)?.setTextColor(color)
+        getButton(DialogInterface.BUTTON_POSITIVE)?.setTextColor(color)
+        getButton(DialogInterface.BUTTON_NEGATIVE)?.setTextColor(color)
+    }
+
 
     private fun showDeleteAccountDialog() {
         val user = currentUser ?: return
-        AlertDialog.Builder(requireContext())
+        val ctx = requireContext()
+
+        AlertDialog.Builder(ctx)
             .setTitle("Удаление аккаунта")
             .setMessage("Вы уверены, что хотите безвозвратно удалить свой аккаунт?")
             .setPositiveButton("Да, удалить") { _, _ ->
-                viewLifecycleOwner.lifecycleScope.launch {
-                    dao.deleteUserById(user.id)
-                    logoutAndGoToLogin()
-                }
+                FirestoreRepository.deleteUser(
+                    login = user.login,
+                    onSuccess = {
+                        if (_binding == null) return@deleteUser
+                        logoutAndGoToLogin()
+                    },
+                    onError = { msg ->
+                        if (_binding == null) return@deleteUser
+                        Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                    }
+                )
             }
             .setNegativeButton("Отмена", null)
             .show()
+            .applyColor()
     }
 
     private fun logoutAndGoToLogin() {
         val prefs = requireContext().getSharedPreferences("wishlist_prefs", Context.MODE_PRIVATE)
-        prefs.edit { remove("CURRENT_USER_ID") }
+        prefs.edit { remove("CURRENT_USER_LOGIN") }
 
         val navOptions = NavOptions.Builder()
             .setPopUpTo(findNavController().graph.startDestinationId, true)
@@ -164,143 +214,76 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     private fun showEditProfileDialog() {
         val user = currentUser ?: return
-        val context = requireContext()
+        val ctx = requireContext()
+        val color = ContextCompat.getColor(ctx, R.color.buttons)
 
-        val container = LinearLayout(context).apply {
+        fun field(hintText: String, value: String = "", isPassword: Boolean = false) =
+            EditText(ctx).apply {
+                hint = hintText
+                setText(value)
+                setTextColor(color)
+                setHintTextColor(color)
+                if (isPassword) {
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                }
+            }
+
+        val etName = field("Имя", user.name)
+        val etSurname = field("Фамилия", user.surname)
+        val etBirthDate = field("Дата рождения (ДД.ММ.ГГГГ)", user.birthDate)
+        val etPassword = field("Новый пароль (оставьте пустым, чтобы не менять)", isPassword = true)
+        val etConfirmPassword = field("Повторите новый пароль", isPassword = true)
+
+        val container = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(60, 40, 60, 10)
+            setPadding(50, 20, 50, 10)
+            listOf(etName, etSurname, etBirthDate, etPassword, etConfirmPassword).forEach(::addView)
         }
 
-        val etName = EditText(context).apply {
-            hint = "Имя"
-            setText(user.name)
-        }
+        AlertDialog.Builder(ctx)
+            .setTitle("Изменить данные")
+            .setView(container)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val newName = etName.text.toString().trim()
+                val newSurname = etSurname.text.toString().trim()
+                val newBirthDate = etBirthDate.text.toString().trim()
+                val newPass = etPassword.text.toString().trim()
+                val confirmPass = etConfirmPassword.text.toString().trim()
 
-        val etSurname = EditText(context).apply {
-            hint = "Фамилия"
-            setText(user.surname)
-        }
-
-        val etBirthDate = EditText(context).apply {
-            hint = "Дата рождения"
-            setText(user.birthDate)
-            isFocusable = false
-            isFocusableInTouchMode = false
-            isClickable = true
-            inputType = InputType.TYPE_NULL
-
-            setOnClickListener {
-                showDatePicker(this)
-            }
-        }
-
-        val etPassword = EditText(context).apply {
-            hint = "Новый пароль (необязательно)"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-
-        val etConfirmPassword = EditText(context).apply {
-            hint = "Повторите новый пароль"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-
-        container.addView(etName)
-        container.addView(etSurname)
-        container.addView(etBirthDate)
-        container.addView(etPassword)
-        container.addView(etConfirmPassword)
-
-        val scrollView = ScrollView(context).apply {
-            addView(container)
-        }
-
-        val dialog = AlertDialog.Builder(context)
-            .setTitle("Редактирование данных")
-            .setView(scrollView)
-            .setPositiveButton("Сохранить", null)
-            .setNegativeButton("Отмена", null)
-            .create()
-
-        dialog.show()
-
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
-            val newName = etName.text.toString().trim()
-            val newSurname = etSurname.text.toString().trim()
-            val newBirthDate = etBirthDate.text.toString().trim()
-            val pass1 = etPassword.text.toString()
-            val pass2 = etConfirmPassword.text.toString()
-
-            if (newName.isEmpty()) {
-                etName.error = "Введите имя"
-                return@setOnClickListener
-            }
-            if (newSurname.isEmpty()) {
-                etSurname.error = "Введите фамилию"
-                return@setOnClickListener
-            }
-            if (pass1 != pass2) {
-                etConfirmPassword.error = "Пароли не совпадают"
-                return@setOnClickListener
-            }
-
-            val finalPassword = if (pass1.isNotEmpty()) pass1 else user.password
-
-            val updatedUser = user.copy(
-                name = newName,
-                surname = newSurname,
-                birthDate = newBirthDate,
-                password = finalPassword
-            )
-
-            viewLifecycleOwner.lifecycleScope.launch {
-                dao.updateUser(updatedUser)
-                currentUser = updatedUser
-
-                _binding?.apply {
-                    tvUserName.text = newName
-                    tvUserSurname.text = newSurname
-                    tvUserDateBirth.text = newBirthDate
+                if (newName.isEmpty() || newSurname.isEmpty() || newBirthDate.isEmpty()) {
+                    Toast.makeText(ctx, "Заполните все основные поля", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (newPass.isNotEmpty() && newPass != confirmPass) {
+                    Toast.makeText(ctx, "Новые пароли не совпадают", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
                 }
 
-                Toast.makeText(context, "Данные сохранены", Toast.LENGTH_SHORT).show()
-                dialog.dismiss()
-            }
-        }
-    }
-
-
-    private fun showDatePicker(targetEditText: EditText) {
-        val calendar = Calendar.getInstance()
-
-        // Если в поле уже есть дата формата "дд.мм.гггг", открываем календарь на ней
-        val currentText = targetEditText.text.toString()
-        if (currentText.matches(Regex("\\d{2}\\.\\d{2}\\.\\d{4}"))) {
-            val parts = currentText.split(".")
-            calendar.set(parts[2].toInt(), parts[1].toInt() - 1, parts[0].toInt())
-        }
-
-        val datePickerDialog = DatePickerDialog(
-            requireContext(),
-            { _, selectedYear, selectedMonth, selectedDay ->
-                val formattedDate = String.format(
-                    Locale.getDefault(),
-                    "%02d.%02d.%04d",
-                    selectedDay,
-                    selectedMonth + 1,
-                    selectedYear
+                val updatedUser = user.copy(
+                    name = newName,
+                    surname = newSurname,
+                    birthDate = newBirthDate,
+                    password = newPass.ifEmpty { user.password }
                 )
-                targetEditText.setText(formattedDate)
-            },
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH)
-        )
 
-        // Запрещаем выбирать будущие даты
-        datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
-        datePickerDialog.show()
+                FirestoreRepository.updateUser(
+                    user = updatedUser,
+                    onSuccess = {
+                        if (_binding == null) return@updateUser
+                        currentUser = updatedUser
+                        bindUser(updatedUser)
+                        Toast.makeText(ctx, "Данные обновлены", Toast.LENGTH_SHORT).show()
+                    },
+                    onError = { msg ->
+                        if (_binding == null) return@updateUser
+                        Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+            .applyColor()
     }
-
 
     override fun onDestroyView() {
         super.onDestroyView()

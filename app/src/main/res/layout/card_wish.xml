@@ -11,7 +11,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:padding="14dp"
+        android:background="@color/cards">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -30,9 +31,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="Название подарка"
+                android:text="@string/present_name"
                 android:textSize="16sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:textColor="@color/white"/>
 
         </LinearLayout>
 
@@ -42,8 +44,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:layout_marginEnd="10dp"
-            android:text="Описание или ссылка"
-            android:textColor="#757575"
+            android:text="@string/present_description"
+            android:textColor="@color/white"
             android:textSize="13sp" />
 
         <Button
@@ -51,7 +53,8 @@
             android:layout_width="match_parent"
             android:layout_marginTop="20dp"
             android:layout_height="wrap_content"
-            android:text="Удалить" />
+            android:text="@string/delete_present"
+            android:backgroundTint="@color/buttons"/>
 
     </LinearLayout>
 

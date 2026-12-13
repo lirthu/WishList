@@ -23,7 +23,9 @@
         app:menu="@menu/bottom_menu"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        android:background="@color/bejevi"
+        app:itemActiveIndicatorStyle="@style/BottomNavIndicator" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
 
