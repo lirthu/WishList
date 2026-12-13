@@ -12,9 +12,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.example.wishlist.data.AppDatabase
+import com.example.wishlist.data.FirestoreRepository
+import com.example.wishlist.data.RemoteFriendRequest
+import com.example.wishlist.data.RemoteUser
+import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class BirthdayReminderWorker(
     appContext: Context,
@@ -23,23 +28,40 @@ class BirthdayReminderWorker(
 
     override suspend fun doWork(): Result {
         val prefs = applicationContext.getSharedPreferences("wishlist_prefs", Context.MODE_PRIVATE)
-        val currentUserId = prefs.getInt("CURRENT_USER_ID", -1)
-        if (currentUserId == -1) return Result.success()
+        val currentLogin = prefs.getString("CURRENT_USER_LOGIN", null).orEmpty()
+        if (currentLogin.isEmpty()) return Result.success()
 
         createChannel()
 
-        val dao = AppDatabase.getDatabase(applicationContext).wishlistDao()
-        val relations = dao.getAcceptedRelations(currentUserId)
+        val relations = try {
+            fetchRelations(currentLogin)
+        } catch (_: Exception) {
+            return Result.retry()
+        }
+
+        val friendLogins = relations
+            .filter { it.status == "ACCEPTED" }
+            .map { rel ->
+                if (rel.senderLogin == currentLogin) rel.receiverLogin else rel.senderLogin
+            }
+            .distinct()
+
+        if (friendLogins.isEmpty()) return Result.success()
+
+        val friends = try {
+            fetchUsers(friendLogins)
+        } catch (_: Exception) {
+            return Result.retry()
+        }
+
         val targetOffsets = setOf(30, 7, 3, 1)
         val year = Calendar.getInstance().get(Calendar.YEAR)
 
-        for (rel in relations) {
-            val friendId = if (rel.senderId == currentUserId) rel.receiverId else rel.senderId
-            val friend = dao.getUserById(friendId) ?: continue
+        for (friend in friends) {
             val daysLeft = calculateDaysLeft(friend.birthDate) ?: continue
             if (daysLeft !in targetOffsets) continue
 
-            val sentKey = "sent_${currentUserId}_${friend.id}_${daysLeft}_$year"
+            val sentKey = "sent_${currentLogin}_${friend.login}_${daysLeft}_$year"
             if (prefs.getBoolean(sentKey, false)) continue
 
             val whenText = when (daysLeft) {
@@ -50,7 +72,7 @@ class BirthdayReminderWorker(
             }
 
             showNotification(
-                notificationId = friend.id * 100 + daysLeft,
+                notificationId = (friend.login.hashCode() and 0x00FFFFFF) + daysLeft,
                 text = "У ${friend.name} ${friend.surname} день рождения $whenText"
             )
             prefs.edit { putBoolean(sentKey, true) }
@@ -58,6 +80,32 @@ class BirthdayReminderWorker(
 
         return Result.success()
     }
+
+    private suspend fun fetchRelations(userLogin: String): List<RemoteFriendRequest> =
+        suspendCancellableCoroutine { cont ->
+            FirestoreRepository.getAllRelationsForUser(
+                userLogin = userLogin,
+                onResult = { list ->
+                    if (cont.isActive) cont.resume(list)
+                },
+                onError = { msg ->
+                    if (cont.isActive) cont.resumeWithException(IllegalStateException(msg))
+                }
+            )
+        }
+
+    private suspend fun fetchUsers(logins: List<String>): List<RemoteUser> =
+        suspendCancellableCoroutine { cont ->
+            FirestoreRepository.getUsersByLogins(
+                logins = logins,
+                onResult = { users ->
+                    if (cont.isActive) cont.resume(users)
+                },
+                onError = { msg ->
+                    if (cont.isActive) cont.resumeWithException(IllegalStateException(msg))
+                }
+            )
+        }
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
